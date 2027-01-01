@@ -1,0 +1,46 @@
+# HashiCorp Vault Standalone (Raft storage, Shamir manual unseal — NO AWS KMS / Secrets Manager)
+# Chart: hashicorp/vault
+# See docs/runbooks/vault-unseal.md for Shamir unseal procedures after Cold DR boot.
+
+global:
+  enabled: true
+  tlsDisable: true
+
+injector:
+  enabled: false
+
+csi:
+  enabled: false
+
+server:
+  nodeSelector:
+    kubernetes.io/arch: arm64
+  ha:
+    enabled: false
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+
+      listener "tcp" {
+        tls_disable = 1
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+      }
+
+      storage "file" {
+        path = "/vault/data"
+      }
+  dataStorage:
+    enabled: true
+    size: 1Gi
+    storageClass: local-path
+  auditStorage:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi

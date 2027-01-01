@@ -1,0 +1,134 @@
+# Default values for teumteum (ARM64, bounded for t4g.medium 4 GiB RAM Cold DR).
+# Elasticsearch(Nori) is intentionally excluded from this chart.
+# All sensitive values are injected via Vault Secrets Operator (VSO), never stored here.
+
+global:
+  arch: arm64
+  nodeSelector:
+    kubernetes.io/arch: arm64
+
+api:
+  replicaCount: 1
+  image:
+    # Immutable image digest pinning (updated by CI/CD PRs scoped to helm/)
+    repository: ghcr.io/<GITHUB_OWNER>/teumteum-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    pullPolicy: IfNotPresent
+  port: 8080
+  healthPath: /healthz
+  secretName: teumteum-api-secrets
+  env:
+    SPRING_PROFILES_ACTIVE: prod
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc.cluster.local:4317
+    KAFKA_BOOTSTRAP_SERVERS: teumteum-kafka:9092
+    REDIS_HOST: teumteum-redis
+    REDIS_PORT: "6379"
+    DB_HOST: teumteum-postgresql
+    DB_PORT: "5432"
+    DB_NAME: teumteum
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: true
+  className: traefik
+  host: api.example.com
+  clusterIssuer: letsencrypt-prod
+  tlsSecretName: teumteum-api-tls
+
+postgresql:
+  # Build/publish a small ARM64 image extending pgvector/pgvector:pg16 with wal-g installed
+  image:
+    repository: ghcr.io/<GITHUB_OWNER>/pgvector-walg
+    tag: "pg16-arm64"
+    pullPolicy: IfNotPresent
+  port: 5432
+  database: teumteum
+  username: teumteum
+  secretName: teumteum-pg-walg-secrets
+  walg:
+    archiveTimeoutSeconds: 300
+    retentionDays: 7
+  storage:
+    storageClassName: local-path
+    size: 15Gi
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 700m
+      memory: 768Mi
+
+redis:
+  # Stateless cache instance (starts empty during AWS Cold DR failover)
+  image:
+    repository: redis
+    tag: "7.4-alpine"
+    pullPolicy: IfNotPresent
+  port: 6379
+  maxmemory: 96mb
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+kafka:
+  # Single-node KRaft mode (no ZooKeeper)
+  image:
+    repository: apache/kafka
+    tag: "3.8.1"
+    pullPolicy: IfNotPresent
+  clusterId: "MkU3OEVBNTcwNTJENDM2Qk"
+  port: 9092
+  controllerPort: 9093
+  heapOpts: "-Xms256m -Xmx384m"
+  storage:
+    storageClassName: local-path
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 600m
+      memory: 640Mi
+  # PostSync Hook Job declares topics and DLQ topics idempotently after Cold DR boot
+  topicsJob:
+    enabled: true
+    topics:
+      - name: teumteum.events
+        partitions: 3
+        replicationFactor: 1
+      - name: teumteum.events.dlq
+        partitions: 1
+        replicationFactor: 1
+      - name: teumteum.notifications
+        partitions: 3
+        replicationFactor: 1
+      - name: teumteum.notifications.dlq
+        partitions: 1
+        replicationFactor: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 256Mi
+
+vso:
+  enabled: true
+  vaultAuthRef: vault/teumteum-vault-auth
+  kvMount: secret
+  refreshAfter: 60s
+  apiSecretPath: teumteum/api
+  pgWalgSecretPath: teumteum/pg-walg

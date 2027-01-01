@@ -1,0 +1,15 @@
+# Copy to `terraform.tfvars` (gitignored) and replace placeholder values.
+
+project_name            = "teumteum"
+oci_region              = "ap-chuncheon-1"
+compartment_ocid        = "ocid1.compartment.oc1..<REPLACE_ME>"
+availability_domain     = "<AD_PREFIX>:AP-CHUNCHEON-1-AD-1"
+vcn_cidr                = "10.10.0.0/16"
+public_subnet_cidr      = "10.10.1.0/24"
+instance_shape          = "VM.Standard.A1.Flex"
+instance_ocpus          = 4
+instance_memory_in_gbs  = 24
+boot_volume_size_in_gbs = 100
+ubuntu_arm64_image_ocid = "ocid1.image.oc1.ap-chuncheon-1.<REPLACE_ME>"
+ssh_public_key          = "ssh-ed25519 AAAA... <REPLACE_ME>"
+allowed_ssh_cidr        = "203.0.113.10/32"

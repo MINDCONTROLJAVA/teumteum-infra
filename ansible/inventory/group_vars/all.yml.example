@@ -1,0 +1,18 @@
+---
+# Copy to `ansible/inventory/group_vars/all.yml` (gitignored) and set actual values.
+
+service_domain: "api.example.com"
+argocd_repo_url: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+argocd_target_revision: "main"
+
+# Optional: Ephemeral Tailscale auth key to join the Mac Mini monitoring/model Tailnet.
+# Leave empty to authenticate manually via `sudo tailscale up`.
+tailscale_authkey: ""
+tailscale_hostname_prefix: "teumteum"
+
+# Optional: Slack webhook URL used by healthcheck/WAL-G backup cron scripts.
+slack_webhook_url: ""
+
+# Swap configuration (recommended 2G on t4g.medium 4 GiB RAM for OOM safety)
+swap_enabled: true
+swap_file_size_mb: 2048

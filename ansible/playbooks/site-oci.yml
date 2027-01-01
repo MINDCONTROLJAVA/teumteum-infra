@@ -1,0 +1,11 @@
+---
+# OCI Primary ARM64 VM Provisioning Playbook
+# Configures OS hardening, single-node k3s, Argo CD bootstrap, Tailscale, and WAL-G backup cron.
+
+- name: Configure OCI Primary k3s Node
+  hosts: oci_primary
+  become: true
+  gather_facts: true
+  roles:
+    - role: common
+    - role: k3s-node

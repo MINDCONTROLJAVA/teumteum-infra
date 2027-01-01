@@ -1,0 +1,59 @@
+# Argo CD AppProject + Root Application (App-of-Apps)
+# Strictly scoped to watch ONLY `helm/` paths in `teumteum-infra`.
+# `terraform/`, `ansible/`, and `scripts/` are intentionally excluded from GitOps sync.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: teumteum
+  namespace: argocd
+spec:
+  description: "teumteum GitOps project restricted to helm/ manifests only"
+  sourceRepos:
+    - "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+  destinations:
+    - namespace: "teumteum"
+      server: "https://kubernetes.default.svc"
+    - namespace: "argocd"
+      server: "https://kubernetes.default.svc"
+    - namespace: "vault"
+      server: "https://kubernetes.default.svc"
+    - namespace: "observability"
+      server: "https://kubernetes.default.svc"
+    - namespace: "cert-manager"
+      server: "https://kubernetes.default.svc"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: "cert-manager.io"
+      kind: ClusterIssuer
+    - group: "secrets.hashicorp.com"
+      kind: VaultConnection
+    - group: "secrets.hashicorp.com"
+      kind: VaultAuth
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: teumteum-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: teumteum
+  source:
+    repoURL: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+    targetRevision: main
+    # Restricted strictly to helm/argocd/apps (subpath of helm/)
+    path: helm/argocd/apps
+    directory:
+      recurse: true
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

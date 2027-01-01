@@ -1,0 +1,19 @@
+---
+k3s_version: "v1.31.4+k3s1"
+k3s_install_exec: "server --write-kubeconfig-mode 644 --kubelet-arg=eviction-hard=memory.available<250Mi"
+
+argocd_namespace: "argocd"
+argocd_chart_version: "7.7.10"
+argocd_repo_url: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+argocd_target_revision: "main"
+
+tailscale_authkey: ""
+tailscale_hostname_prefix: "teumteum"
+
+enable_walg_backup_cron: false
+walg_backup_cron_hour: "3"
+walg_backup_cron_minute: "0"
+healthcheck_cron_interval: "*/5"
+slack_webhook_url: ""
+
+teumteum_scripts_dir: "/usr/local/bin/teumteum"

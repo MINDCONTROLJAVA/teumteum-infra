@@ -1,0 +1,30 @@
+# Copy to `hosts.ini` (gitignored) and populate Instance IDs / IPs from `terraform output`.
+# Never commit real Instance IDs, IPs, or SSH key paths.
+
+[aws_dr_public]
+# Replace i-00000000000000001 with `terraform output -raw public_ec2_instance_id`
+i-00000000000000001 ansible_user=ubuntu ansible_connection=ssh ansible_ssh_common_args='-o ProxyCommand="aws ssm start-session --region ap-northeast-2 --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p"'
+
+[aws_dr_private]
+# Replace i-00000000000000002 with `terraform output -raw private_ec2_instance_id`
+i-00000000000000002 ansible_user=ubuntu ansible_connection=ssh ansible_ssh_common_args='-o ProxyCommand="aws ssm start-session --region ap-northeast-2 --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p"'
+
+[aws_dr:children]
+aws_dr_public
+aws_dr_private
+
+[aws_dr:vars]
+env_name=aws-dr
+private_subnet_cidr=10.0.2.0/24
+# Replace with `terraform output -raw private_ec2_private_ip`
+k3s_upstream_ip=10.0.2.10
+# Enable backup cron on Primary only; keep false during DR unless promoted to Primary
+enable_walg_backup_cron=false
+
+[oci_primary]
+# Replace with OCI Primary Tailnet IP or admin-restricted public IP
+oci-primary-arm64 ansible_host=100.64.0.10 ansible_user=ubuntu
+
+[oci_primary:vars]
+env_name=oci-primary
+enable_walg_backup_cron=true

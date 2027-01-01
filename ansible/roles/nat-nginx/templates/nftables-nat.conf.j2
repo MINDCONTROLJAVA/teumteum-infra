@@ -1,0 +1,28 @@
+#!/usr/sbin/nft -f
+# Persistent Linux NAT MASQUERADE ruleset for AWS Cold DR Private Subnet.
+# Managed by Ansible (role: nat-nginx).
+
+flush ruleset
+
+table ip nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr {{ private_subnet_cidr }} oifname "{{ nat_egress_interface }}" masquerade
+    }
+}
+
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy accept;
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        ip saddr {{ private_subnet_cidr }} oifname "{{ nat_egress_interface }}" accept
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

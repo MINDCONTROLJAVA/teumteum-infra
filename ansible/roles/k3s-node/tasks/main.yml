@@ -1,0 +1,149 @@
+---
+- name: Verify host architecture is ARM64
+  ansible.builtin.assert:
+    that:
+      - ansible_architecture in ["aarch64", "arm64"]
+    fail_msg: "This role targets ARM64 nodes only (detected: {{ ansible_architecture }})."
+
+- name: Check if k3s binary is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_node_binary
+
+- name: Install single-node k3s (ARM64)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" INSTALL_K3S_EXEC="{{ k3s_install_exec }}" sh -
+  args:
+    executable: /bin/bash
+  when: not k3s_node_binary.stat.exists
+  changed_when: true
+
+- name: Wait for k3s node to become Ready
+  ansible.builtin.command:
+    cmd: k3s kubectl wait --for=condition=Ready nodes --all --timeout=180s
+  changed_when: false
+
+- name: Check if Helm is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/helm
+  register: k3s_node_helm
+
+- name: Install Helm (ARM64)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  args:
+    executable: /bin/bash
+  when: not k3s_node_helm.stat.exists
+  changed_when: true
+
+- name: Add Argo CD Helm repository
+  ansible.builtin.command:
+    cmd: helm repo add argo https://argoproj.github.io/argo-helm --force-update
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Update Helm repositories
+  ansible.builtin.command:
+    cmd: helm repo update
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Copy Argo CD memory-bounded values file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../helm/platform/argocd-values.yaml"
+    dest: /etc/rancher/k3s/argocd-values.yaml
+    mode: "0644"
+
+- name: Install or upgrade Argo CD via Helm
+  ansible.builtin.command:
+    cmd: >
+      helm upgrade --install argocd argo/argo-cd
+      --namespace {{ argocd_namespace }}
+      --create-namespace
+      --version {{ argocd_chart_version }}
+      -f /etc/rancher/k3s/argocd-values.yaml
+      --wait --timeout 5m
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: true
+
+- name: Copy Argo CD Root Application manifest
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../helm/argocd/root-app.yaml"
+    dest: /etc/rancher/k3s/root-app.yaml
+    mode: "0644"
+
+- name: Apply Argo CD Root Application (watches helm/ only)
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f /etc/rancher/k3s/root-app.yaml
+  changed_when: true
+
+- name: Check if Tailscale is installed
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: k3s_node_tailscale
+
+- name: Install Tailscale (ARM64) for Mac Mini monitoring/model Tailnet
+  ansible.builtin.shell: |
+    set -euo pipefail
+    curl -fsSL https://tailscale.com/install.sh | sh
+  args:
+    executable: /bin/bash
+  when: not k3s_node_tailscale.stat.exists
+  changed_when: true
+
+- name: Ensure tailscaled service is enabled and started
+  ansible.builtin.service:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Authenticate node to Tailnet when authkey is provided
+  ansible.builtin.command:
+    cmd: >
+      tailscale up
+      --authkey={{ tailscale_authkey }}
+      --hostname={{ tailscale_hostname_prefix }}-{{ env_name | default('node') }}
+      --accept-dns=false
+  no_log: true
+  when: tailscale_authkey | length > 0
+  changed_when: true
+
+- name: Create operational scripts directory
+  ansible.builtin.file:
+    path: "{{ teumteum_scripts_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy operational scripts (WAL-G backup/restore & healthcheck)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/{{ item }}"
+    dest: "{{ teumteum_scripts_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - pg-walg-backup.sh
+    - pg-walg-restore.sh
+    - healthcheck.sh
+
+- name: Schedule daily PostgreSQL WAL-G base backup cron (Primary only)
+  ansible.builtin.cron:
+    name: "teumteum-pg-walg-base-backup"
+    minute: "{{ walg_backup_cron_minute }}"
+    hour: "{{ walg_backup_cron_hour }}"
+    job: "KUBECONFIG=/etc/rancher/k3s/k3s.yaml SLACK_WEBHOOK_URL='{{ slack_webhook_url }}' {{ teumteum_scripts_dir }}/pg-walg-backup.sh >> /var/log/teumteum-walg-backup.log 2>&1"
+    state: "{{ 'present' if (enable_walg_backup_cron | bool) else 'absent' }}"
+
+- name: Schedule periodic node & cluster healthcheck cron
+  ansible.builtin.cron:
+    name: "teumteum-healthcheck"
+    minute: "{{ healthcheck_cron_interval }}"
+    job: "KUBECONFIG=/etc/rancher/k3s/k3s.yaml SLACK_WEBHOOK_URL='{{ slack_webhook_url }}' {{ teumteum_scripts_dir }}/healthcheck.sh >> /var/log/teumteum-healthcheck.log 2>&1"
+    state: present

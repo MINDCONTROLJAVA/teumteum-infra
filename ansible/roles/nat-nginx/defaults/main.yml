@@ -1,0 +1,5 @@
+---
+private_subnet_cidr: "10.0.2.0/24"
+k3s_upstream_ip: "10.0.2.10"
+service_domain: "api.example.com"
+nat_egress_interface: "{{ ansible_default_ipv4.interface | default('ens5') }}"

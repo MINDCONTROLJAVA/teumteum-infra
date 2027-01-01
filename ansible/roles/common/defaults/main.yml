@@ -1,0 +1,25 @@
+---
+common_timezone: "Asia/Seoul"
+swap_enabled: true
+swap_file_path: "/swapfile"
+swap_file_size_mb: 2048
+
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - jq
+  - htop
+  - unattended-upgrades
+  - apt-transport-https
+
+common_sysctl_settings:
+  net.ipv4.conf.all.rp_filter: "1"
+  net.ipv4.conf.default.rp_filter: "1"
+  net.ipv4.conf.all.accept_redirects: "0"
+  net.ipv4.conf.default.accept_redirects: "0"
+  net.ipv4.conf.all.send_redirects: "0"
+  net.ipv4.tcp_syncookies: "1"
+  vm.swappiness: "10"
+  fs.inotify.max_user_watches: "524288"
+  fs.inotify.max_user_instances: "512"

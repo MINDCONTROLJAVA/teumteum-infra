@@ -1,0 +1,21 @@
+---
+# AWS Cold DR Bootstrap Playbook
+# Execution order is strictly sequential:
+#   1. Public EC2 (t4g.micro): OS hardening + persistent NAT MASQUERADE + Nginx Reverse Proxy
+#   2. Private EC2 (t4g.medium): OS hardening + single-node k3s + Argo CD + Tailscale + cron
+
+- name: Configure AWS DR Public NAT & Nginx Reverse Proxy
+  hosts: aws_dr_public
+  become: true
+  gather_facts: true
+  roles:
+    - role: common
+    - role: nat-nginx
+
+- name: Configure AWS DR Private k3s Node & GitOps Bootstrap
+  hosts: aws_dr_private
+  become: true
+  gather_facts: true
+  roles:
+    - role: common
+    - role: k3s-node

@@ -1,0 +1,12 @@
+# Infrastructure paths require explicit human code owner review.
+# Separated from helm/ so automated image digest bump PRs/commits under helm/
+# cannot bypass review on IaC and host provisioning code.
+#
+# Replace @<GITHUB_OWNER> with your actual GitHub username or team handle.
+
+/terraform/             @<GITHUB_OWNER>
+/ansible/               @<GITHUB_OWNER>
+/.github/               @<GITHUB_OWNER>
+/scripts/               @<GITHUB_OWNER>
+/helm/argocd/           @<GITHUB_OWNER>
+/helm/platform/         @<GITHUB_OWNER>

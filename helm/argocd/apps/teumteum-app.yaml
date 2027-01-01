@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: teumteum-services
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: teumteum
+  source:
+    repoURL: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+    targetRevision: main
+    # Watches only the teumteum Helm chart under helm/
+    path: helm/charts/teumteum
+    helm:
+      releaseName: teumteum
+      valueFiles:
+        - values.yaml
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: teumteum
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,55 @@
+# OpenTelemetry Collector values for ARM64 k3s
+# Ships application traces and OTLP metrics over Tailnet to On-Prem Mac Mini (Tempo / Prometheus).
+# Chart: open-telemetry/opentelemetry-collector
+
+mode: deployment
+replicaCount: 1
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+nodeSelector:
+  kubernetes.io/arch: arm64
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 250m
+    memory: 192Mi
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  processors:
+    memory_limiter:
+      check_interval: 5s
+      limit_mib: 144
+      spike_limit_mib: 32
+    batch:
+      timeout: 5s
+      send_batch_size: 512
+  exporters:
+    otlp/tempo:
+      # Replace <MAC_MINI_TAILNET_IP> with your on-prem Mac Mini Tailnet IP
+      endpoint: "<MAC_MINI_TAILNET_IP>:4317"
+      tls:
+        insecure: true
+    prometheusremotewrite:
+      endpoint: "http://<MAC_MINI_TAILNET_IP>:9090/api/v1/write"
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp/tempo]
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [prometheusremotewrite]

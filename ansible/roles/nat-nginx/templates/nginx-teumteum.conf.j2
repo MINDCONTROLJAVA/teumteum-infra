@@ -1,0 +1,35 @@
+# Nginx HTTP Reverse Proxy (Port 80 -> Private k3s Ingress)
+# Port 443 uses TCP stream TLS passthrough so cert-manager inside Private k3s
+# owns end-to-end TLS termination.
+
+upstream k3s_http_backend {
+    server {{ k3s_upstream_ip }}:80 max_fails=3 fail_timeout=10s;
+    keepalive 16;
+}
+
+server {
+    listen 80 default_server;
+    server_name {{ service_domain }} _;
+
+    server_tokens off;
+
+    # Local proxy liveness probe
+    location = /nginx-healthz {
+        access_log off;
+        return 200 "ok\n";
+        add_header Content-Type text/plain;
+    }
+
+    # Forward HTTP (including ACME HTTP-01 challenges & redirects) to Private k3s
+    location / {
+        proxy_pass http://k3s_http_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+    }
+}

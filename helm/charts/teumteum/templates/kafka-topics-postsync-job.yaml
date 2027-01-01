@@ -1,0 +1,52 @@
+{{- if .Values.kafka.topicsJob.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "teumteum.fullname" . }}-kafka-topics-init
+  labels:
+    {{- include "teumteum.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kafka-topics-init
+  annotations:
+    # Argo CD PostSync hook declares Kafka topics & DLQs idempotently after sync
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 5
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        {{- include "teumteum.labels" . | nindent 8 }}
+        app.kubernetes.io/component: kafka-topics-init
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        {{- toYaml .Values.global.nodeSelector | nindent 8 }}
+      containers:
+        - name: kafka-topics-init
+          image: "{{ .Values.kafka.image.repository }}:{{ .Values.kafka.image.tag }}"
+          imagePullPolicy: {{ .Values.kafka.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              BOOTSTRAP="{{ include "teumteum.fullname" . }}-kafka:{{ .Values.kafka.port }}"
+              echo "Waiting for Kafka broker at ${BOOTSTRAP}..."
+              until /opt/kafka/bin/kafka-topics.sh --bootstrap-server "${BOOTSTRAP}" --list >/dev/null 2>&1; do
+                sleep 3
+              done
+              {{- range .Values.kafka.topicsJob.topics }}
+              echo "Ensuring topic {{ .name }} (partitions={{ .partitions }}, rf={{ .replicationFactor }})..."
+              /opt/kafka/bin/kafka-topics.sh \
+                --bootstrap-server "${BOOTSTRAP}" \
+                --create \
+                --if-not-exists \
+                --topic {{ .name | quote }} \
+                --partitions {{ .partitions }} \
+                --replication-factor {{ .replicationFactor }}
+              {{- end }}
+              echo "All topics and DLQs verified:"
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server "${BOOTSTRAP}" --list
+          resources:
+            {{- toYaml .Values.kafka.topicsJob.resources | nindent 12 }}
+{{- end }}

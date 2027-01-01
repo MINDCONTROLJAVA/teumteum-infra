@@ -1,0 +1,28 @@
+# Copy to `terraform.tfvars` (gitignored) and replace placeholder values.
+
+project_name          = "teumteum"
+environment           = "aws-dr"
+aws_region            = "ap-northeast-2"
+availability_zone     = "ap-northeast-2a"
+vpc_cidr              = "10.0.0.0/16"
+public_subnet_cidr    = "10.0.1.0/24"
+private_subnet_cidr   = "10.0.2.0/24"
+public_instance_type  = "t4g.micro"
+private_instance_type = "t4g.medium"
+
+# Recommend replacing with Cloudflare IPv4 ranges (https://www.cloudflare.com/ips-v4/)
+# when DNS proxy (orange cloud) is enabled.
+allowed_web_cidrs = [
+  "0.0.0.0/0",
+]
+
+# Replace with your actual GitHub repository (owner/repo)
+github_repository           = "<GITHUB_OWNER>/teumteum-infra"
+github_allowed_branch       = "main"
+create_github_oidc_provider = true
+
+# AWS Budgets monthly $1 guard
+monthly_budget_limit_usd = "1.0"
+budget_alert_emails = [
+  "alerts@example.com",
+]

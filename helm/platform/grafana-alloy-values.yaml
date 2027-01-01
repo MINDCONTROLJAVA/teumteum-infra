@@ -1,0 +1,48 @@
+# Grafana Alloy values for ARM64 k3s
+# Scrapes node/pod metrics & logs and pushes over Tailnet to Mac Mini Prometheus & Loki.
+# Heartbeat metric enables Mac Mini Alertmanager `absent(up{job="teumteum-node"})` outage detection.
+# Chart: grafana/alloy
+
+controller:
+  type: daemonset
+  nodeSelector:
+    kubernetes.io/arch: arm64
+
+alloy:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 250m
+      memory: 192Mi
+  configMap:
+    create: true
+    content: |
+      logging {
+        level = "info"
+      }
+
+      prometheus.exporter.unix "node" {}
+
+      prometheus.scrape "node_metrics" {
+        targets         = prometheus.exporter.unix.node.targets
+        scrape_interval = "15s"
+        forward_to      = [prometheus.remote_write.mac_mini.receiver]
+      }
+
+      prometheus.remote_write "mac_mini" {
+        endpoint {
+          // Replace <MAC_MINI_TAILNET_IP> with your on-prem Mac Mini Tailnet IP
+          url = "http://<MAC_MINI_TAILNET_IP>:9090/api/v1/write"
+        }
+        external_labels = {
+          cluster = "teumteum-k3s",
+        }
+      }
+
+      loki.write "mac_mini" {
+        endpoint {
+          url = "http://<MAC_MINI_TAILNET_IP>:3100/loki/api/v1/push"
+        }
+      }

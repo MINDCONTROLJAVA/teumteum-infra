@@ -1,0 +1,66 @@
+# Terraform
+**/.terraform/*
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.tfvars
+!*.tfvars.example
+*.tfvars.json
+!*.tfvars.json.example
+backend.hcl
+!backend.hcl.example
+
+# Ansible
+ansible/inventory/hosts.ini
+ansible/inventory/hosts.yml
+ansible/inventory/group_vars/*.yml
+!ansible/inventory/group_vars/*.yml.example
+ansible/inventory/host_vars/*.yml
+!ansible/inventory/host_vars/*.yml.example
+*.retry
+
+# Helm secrets & local overrides
+**/values-secrets.yaml
+**/values-local.yaml
+!**/values-*.yaml.example
+helm/**/charts/*.tgz
+
+# Environment files & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+vault-init*.json
+vault-keys*.txt
+unseal-keys*
+
+# Operational logs & local DR timer state
+.dr-timer.state
+dr-rto-*.log
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
