@@ -1,12 +1,11 @@
-# Infrastructure paths require explicit human code owner review.
-# Separated from helm/ so automated image digest bump PRs/commits under helm/
-# cannot bypass review on IaC and host provisioning code.
-#
-# Replace @<GITHUB_OWNER> with your actual GitHub username or team handle.
+# Infrastructure and platform paths require explicit code owner review.
+# `/helm/charts/` is intentionally separated from CODEOWNERS so future CI/CD
+# automated image digest bump PRs (SCRUM-15) can auto-merge after CI passes
+# without blocking on manual Code Owner approval.
 
-/terraform/             @<GITHUB_OWNER>
-/ansible/               @<GITHUB_OWNER>
-/.github/               @<GITHUB_OWNER>
-/scripts/               @<GITHUB_OWNER>
-/helm/argocd/           @<GITHUB_OWNER>
-/helm/platform/         @<GITHUB_OWNER>
+/terraform/             @HJSmiley
+/ansible/               @HJSmiley
+/.github/               @HJSmiley
+/scripts/               @HJSmiley
+/helm/argocd/           @HJSmiley
+/helm/platform/         @HJSmiley

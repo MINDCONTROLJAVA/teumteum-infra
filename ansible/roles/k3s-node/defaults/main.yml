@@ -4,7 +4,7 @@ k3s_install_exec: "server --write-kubeconfig-mode 644 --kubelet-arg=eviction-har
 
 argocd_namespace: "argocd"
 argocd_chart_version: "7.7.10"
-argocd_repo_url: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+argocd_repo_url: "https://github.com/MINDCONTROLJAVA/teumteum-infra.git"
 argocd_target_revision: "main"
 
 tailscale_authkey: ""

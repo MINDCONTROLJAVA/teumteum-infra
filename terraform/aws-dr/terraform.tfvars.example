@@ -17,7 +17,7 @@ allowed_web_cidrs = [
 ]
 
 # Replace with your actual GitHub repository (owner/repo)
-github_repository           = "<GITHUB_OWNER>/teumteum-infra"
+github_repository           = "MINDCONTROLJAVA/teumteum-infra"
 github_allowed_branch       = "main"
 create_github_oidc_provider = true
 

@@ -8,7 +8,7 @@ metadata:
 spec:
   project: teumteum
   source:
-    repoURL: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+    repoURL: "https://github.com/MINDCONTROLJAVA/teumteum-infra.git"
     targetRevision: main
     # Watches only the teumteum Helm chart under helm/
     path: helm/charts/teumteum

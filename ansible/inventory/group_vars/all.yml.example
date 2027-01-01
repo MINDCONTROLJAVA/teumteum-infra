@@ -2,7 +2,7 @@
 # Copy to `ansible/inventory/group_vars/all.yml` (gitignored) and set actual values.
 
 service_domain: "api.example.com"
-argocd_repo_url: "https://github.com/<GITHUB_OWNER>/teumteum-infra.git"
+argocd_repo_url: "https://github.com/MINDCONTROLJAVA/teumteum-infra.git"
 argocd_target_revision: "main"
 
 # Optional: Ephemeral Tailscale auth key to join the Mac Mini monitoring/model Tailnet.
